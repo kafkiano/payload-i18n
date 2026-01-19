@@ -1,43 +1,24 @@
 // src/lib/i18n.ts
-import configPromise from '@payload-config'
-import type { SanitizedConfig } from 'payload'
-
-async function getConfig(): Promise<SanitizedConfig> {
-  return await configPromise as SanitizedConfig
-}
-
-async function getSupportedLocales(): Promise<string[]> {
-  const config = await getConfig()
-  if (config.localization === false) {
-    return ['en', 'de', 'es']
-  }
-  if (!config.localization) {
-    return ['en', 'de', 'es']
-  }
-  return config.localization.locales?.map((l) => l.code) || ['en', 'de', 'es']
-}
-
-async function getDefaultLocale(): Promise<string> {
-  const config = await getConfig()
-  if (config.localization === false) {
-    return 'en'
-  }
-  if (!config.localization) {
-    return 'en'
-  }
-  return config.localization.defaultLocale || 'en'
-}
+// Simplified i18n utilities using centralized config
+import { getDefaultLocale, getSupportedLocales, getDefaultLocaleSync, getSupportedLocalesSync, isValidLocaleSync } from './config'
 
 // Locale is dynamic based on config
 export type Locale = string
 
-// Simple helper to batch config reads
+// Batch config reads for efficiency
+let localeConfigCache: { supportedLocales: string[]; defaultLocale: string } | null = null
 async function getLocaleConfig() {
+  if (localeConfigCache) {
+    return localeConfigCache
+  }
+  
   const [supportedLocales, defaultLocale] = await Promise.all([
     getSupportedLocales(),
     getDefaultLocale(),
   ])
-  return { supportedLocales, defaultLocale }
+  
+  localeConfigCache = { supportedLocales, defaultLocale }
+  return localeConfigCache
 }
 
 export async function getValidLocales(): Promise<readonly string[]> {
@@ -86,3 +67,14 @@ export async function addLocaleToPath(pathname: string, locale: string): Promise
   const normalizedPath = pathname.startsWith('/') ? pathname : `/${pathname}`
   return `/${locale}${normalizedPath}`
 }
+
+// Sync versions for hot paths
+export function getDefaultLocaleValueSync(): string {
+  return getDefaultLocaleSync()
+}
+
+export function getSupportedLocalesValueSync(): string[] {
+  return getSupportedLocalesSync()
+}
+
+export { isValidLocaleSync }
