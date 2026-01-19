@@ -2,14 +2,18 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { VALID_LOCALES } from '@/lib/i18n'
+
+const DEFAULT_LOCALE = process.env.NEXT_PUBLIC_DEFAULT_LOCALE || 'en'
+const SUPPORTED_LOCALES = (process.env.NEXT_PUBLIC_SUPPORTED_LOCALES || 'en,de,es').split(',') as ('en' | 'de' | 'es')[]
+type Locale = 'en' | 'de' | 'es'
 
 export function LocaleSwitcher({ currentLocale }: { currentLocale: string }) {
   const pathname = usePathname()
   const router = useRouter()
 
-  // Remove current locale from pathname
-  const pathWithoutLocale = pathname.replace(/^\/(en|de|es)/, '') || '/'
+  // Remove current locale from pathname using dynamic regex
+  const localePattern = SUPPORTED_LOCALES.join('|')
+  const pathWithoutLocale = pathname.replace(new RegExp(`^/(${localePattern})`), '') || '/'
 
   return (
     <div className="locale-switcher">
@@ -21,7 +25,7 @@ export function LocaleSwitcher({ currentLocale }: { currentLocale: string }) {
         }}
         className="px-3 py-1 border rounded"
       >
-        {VALID_LOCALES.map((locale) => (
+        {SUPPORTED_LOCALES.map((locale: Locale) => (
           <option key={locale} value={locale}>
             {locale === 'en' ? 'English' :
              locale === 'de' ? 'Deutsch' :

@@ -12,6 +12,9 @@ import { cn } from '@/utilities/ui'
 import { usePathname, useRouter } from 'next/navigation'
 import React from 'react'
 
+const DEFAULT_LOCALE = process.env.NEXT_PUBLIC_DEFAULT_LOCALE || 'en'
+const SUPPORTED_LOCALES = (process.env.NEXT_PUBLIC_SUPPORTED_LOCALES || 'en,de,es').split(',')
+
 export const Pagination: React.FC<{
   className?: string
   page: number
@@ -33,19 +36,19 @@ export const Pagination: React.FC<{
     // If locale is provided explicitly, use it
     if (locale) {
       // Default locale uses prefixless, others use prefixed
-      return locale === 'en' ? '/posts' : `/${locale}/posts`
+      return locale === DEFAULT_LOCALE ? '/posts' : `/${locale}/posts`
     }
     
     // Otherwise, infer from current pathname
-    // Simplified: check for locale prefix
-    if (pathname?.startsWith('/de/')) {
-      return '/de/posts'
-    } else if (pathname?.startsWith('/es/')) {
-      return '/es/posts'
-    } else {
-      // Default to prefixless for /posts
-      return '/posts'
+    // Check for any supported locale prefix
+    for (const supportedLocale of SUPPORTED_LOCALES) {
+      if (pathname?.startsWith(`/${supportedLocale}/`)) {
+        return `/${supportedLocale}/posts`
+      }
     }
+    
+    // Default to prefixless for /posts (default locale)
+    return '/posts'
   }
 
   const basePath = getBasePath()

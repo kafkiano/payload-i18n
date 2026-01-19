@@ -13,7 +13,7 @@ import { RenderHero } from '@/heros/RenderHero'
 import { generateMeta } from '@/utilities/generateMeta'
 import PageClient from './page.client'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
-import { isValidLocale } from '@/lib/i18n'
+import { isValidLocale, getValidLocales, getDefaultLocaleValue } from '@/lib/i18n'
 
 // Payload CMS Localization pattern: Generate static params for all locale-slug combinations
 export async function generateStaticParams() {
@@ -33,22 +33,22 @@ export async function generateStaticParams() {
   const params: { locale: string; slug: string }[] = []
   
   // Payload CMS stores localized slugs as objects: { en: 'english-slug', de: 'german-slug' }
-  pages.docs.forEach((page) => {
+  for (const page of pages.docs) {
     const slugData = page.slug as Record<string, string> | undefined
     if (slugData) {
-      Object.entries(slugData).forEach(([locale, slug]) => {
-        if (isValidLocale(locale) && slug && typeof slug === 'string' && slug !== 'home') {
+      for (const [locale, slug] of Object.entries(slugData)) {
+        if (await isValidLocale(locale) && slug && typeof slug === 'string' && slug !== 'home') {
           params.push({ locale, slug })
         }
-      })
+      }
     }
-  })
+  }
 
   // Add home page for each locale
-  const locales = ['en', 'de', 'es'] as const
-  locales.forEach((locale) => {
+  const SUPPORTED_LOCALES = await getValidLocales()
+  for (const locale of SUPPORTED_LOCALES) {
     params.push({ locale, slug: 'home' })
-  })
+  }
 
   return params
 }
@@ -65,7 +65,7 @@ export default async function Page({ params: paramsPromise }: Args) {
   const { locale: rawLocale, slug = 'home' } = await paramsPromise
   
   // Validate locale against Payload CMS configuration
-  if (!isValidLocale(rawLocale)) {
+  if (!(await isValidLocale(rawLocale))) {
     notFound()
   }
   
@@ -107,7 +107,7 @@ export default async function Page({ params: paramsPromise }: Args) {
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { locale: rawLocale, slug = 'home' } = await paramsPromise
   
-  if (!isValidLocale(rawLocale)) {
+  if (!(await isValidLocale(rawLocale))) {
     return {}
   }
   
@@ -122,11 +122,12 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
 
 // Payload CMS Local API pattern with locale and fallbackLocale
 const queryPageBySlug = cache(async ({ slug, locale }: { slug: string; locale: string }) => {
-  if (!isValidLocale(locale)) {
+  if (!(await isValidLocale(locale))) {
     return null
   }
 
   const { isEnabled: draft } = await draftMode()
+  const DEFAULT_LOCALE = await getDefaultLocaleValue()
 
   const payload = await getPayload({ config: configPromise })
 
@@ -137,8 +138,8 @@ const queryPageBySlug = cache(async ({ slug, locale }: { slug: string; locale: s
     pagination: false,
     overrideAccess: draft,
     // Payload CMS Localization parameters:
-    locale, // Requested locale (e.g., 'de')
-    fallbackLocale: 'en', // Fallback to default locale if translation missing
+    locale: locale as 'en' | 'de' | 'es', // Requested locale (e.g., 'de')
+    fallbackLocale: DEFAULT_LOCALE as 'en' | 'de' | 'es' | false | 'false' | 'none' | 'null' | ('en' | 'de' | 'es')[] | null | undefined, // Fallback to default locale if translation missing
     where: {
       // Payload CMS handles locale-aware slug matching automatically
       slug: {

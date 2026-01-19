@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-const defaultLocale = 'en'
-const locales = ['en', 'de', 'es']
+const defaultLocale = process.env.NEXT_PUBLIC_DEFAULT_LOCALE || 'en'
+const locales = (process.env.NEXT_PUBLIC_SUPPORTED_LOCALES || 'en,de,es').split(',')
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // 1. Check if path already has a locale prefix
   const pathnameHasLocale = locales.some(
-    (locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
+    (locale: string) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
   )
 
   // 2. If no locale prefix, handle prefixless routes for default locale

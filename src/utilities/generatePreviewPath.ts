@@ -1,5 +1,18 @@
 import { PayloadRequest, CollectionSlug } from 'payload'
 import { getServerSideURL } from './getURL'
+import configPromise from '@payload-config'
+import type { SanitizedConfig } from 'payload'
+
+async function getDefaultLocale() {
+  const config = await configPromise as SanitizedConfig
+  if (config.localization === false) {
+    return 'en'
+  }
+  if (!config.localization) {
+    return 'en'
+  }
+  return config.localization.defaultLocale || 'en'
+}
 
 const collectionPrefixMap: Partial<Record<CollectionSlug, string>> = {
   posts: '/posts',
@@ -13,14 +26,17 @@ type Props = {
   locale?: string
 }
 
-export const generatePreviewPath = ({ collection, slug, req, locale = 'en' }: Props) => {
+export const generatePreviewPath = async ({ collection, slug, req, locale }: Props) => {
+  const DEFAULT_LOCALE = await getDefaultLocale()
+  const actualLocale = locale || DEFAULT_LOCALE
+  
   // Allow empty strings, e.g. for the homepage
   if (slug === undefined || slug === null) {
     return null
   }
 
   // Handle localized slug (Record<Locale, string>)
-  const slugValue = typeof slug === 'object' ? slug[locale] || slug['en'] || '' : slug
+  const slugValue = typeof slug === 'object' ? slug[actualLocale] || slug[DEFAULT_LOCALE] || '' : slug
   
   if (!slugValue) {
     return null
@@ -30,7 +46,7 @@ export const generatePreviewPath = ({ collection, slug, req, locale = 'en' }: Pr
   const encodedSlug = encodeURIComponent(slugValue)
 
   // Build path with locale prefix
-  const localePrefix = locale === 'en' ? '' : `/${locale}`
+  const localePrefix = actualLocale === DEFAULT_LOCALE ? '' : `/${actualLocale}`
   const path = `${localePrefix}${collectionPrefixMap[collection]}/${encodedSlug}`
 
   const baseUrl = getServerSideURL()

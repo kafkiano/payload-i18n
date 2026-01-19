@@ -35,16 +35,16 @@ export async function generateStaticParams() {
   const params: { locale: string; slug: string }[] = []
   
   // Payload CMS stores localized slugs as objects: { en: 'english-slug', de: 'german-slug' }
-  posts.docs.forEach((post) => {
+  for (const post of posts.docs) {
     const slugData = post.slug as Record<string, string> | undefined
     if (slugData) {
-      Object.entries(slugData).forEach(([locale, slug]) => {
-        if (isValidLocale(locale) && slug && typeof slug === 'string') {
+      for (const [locale, slug] of Object.entries(slugData)) {
+        if (await isValidLocale(locale) && slug && typeof slug === 'string') {
           params.push({ locale, slug })
         }
-      })
+      }
     }
-  })
+  }
 
   return params
 }
@@ -61,7 +61,7 @@ export default async function Post({ params: paramsPromise }: Args) {
   const { locale: rawLocale, slug = '' } = await paramsPromise
   
   // Validate locale against Payload CMS configuration
-  if (!isValidLocale(rawLocale)) {
+  if (!(await isValidLocale(rawLocale))) {
     notFound()
   }
   
@@ -102,7 +102,7 @@ export default async function Post({ params: paramsPromise }: Args) {
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { locale: rawLocale, slug = '' } = await paramsPromise
   
-  if (!isValidLocale(rawLocale)) {
+  if (!(await isValidLocale(rawLocale))) {
     return {}
   }
   
@@ -126,7 +126,7 @@ const queryPostBySlug = cache(async ({
   locale: string
   draft: boolean
 }) => {
-  if (!isValidLocale(locale)) {
+  if (!(await isValidLocale(locale))) {
     return null
   }
 
@@ -140,8 +140,8 @@ const queryPostBySlug = cache(async ({
     overrideAccess: draft,
     pagination: false,
     // Payload CMS Localization parameters:
-    locale, // Requested locale (e.g., 'de')
-    fallbackLocale: 'en', // Fallback to default locale if translation missing
+    locale: locale as 'en' | 'de' | 'es', // Requested locale (e.g., 'de')
+    fallbackLocale: 'en' as 'en' | 'de' | 'es' | false | 'false' | 'none' | 'null' | ('en' | 'de' | 'es')[] | null | undefined, // Fallback to default locale if translation missing
     where: {
       // Payload CMS handles locale-aware slug matching automatically
       slug: {

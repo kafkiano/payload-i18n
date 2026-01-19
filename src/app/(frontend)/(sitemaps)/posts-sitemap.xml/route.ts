@@ -1,11 +1,16 @@
 import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
-import config from '@payload-config'
+import configPromise from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { isValidLocale } from '@/lib/i18n'
+import type { SanitizedConfig } from 'payload'
 
 const getPostsSitemap = unstable_cache(
   async () => {
+    const config = await configPromise as SanitizedConfig
+    const DEFAULT_LOCALE = config.localization === false
+      ? 'en'
+      : config.localization?.defaultLocale || 'en'
     const payload = await getPayload({ config })
     const SITE_URL =
       process.env.NEXT_PUBLIC_SERVER_URL ||
@@ -35,13 +40,13 @@ const getPostsSitemap = unstable_cache(
 
     const sitemap: Array<{ loc: string; lastmod: string }> = []
     
-    results.docs.forEach((post) => {
+    for (const post of results.docs) {
       const slugData = post.slug as Record<string, string> | undefined
       if (slugData) {
-        Object.entries(slugData).forEach(([locale, slug]) => {
-          if (isValidLocale(locale) && slug && typeof slug === 'string') {
-            // Generate canonical URLs: prefixless for English, prefixed for others
-            const path = locale === 'en'
+        for (const [locale, slug] of Object.entries(slugData)) {
+          if (await isValidLocale(locale) && slug && typeof slug === 'string') {
+            // Generate canonical URLs: prefixless for default locale, prefixed for others
+            const path = locale === DEFAULT_LOCALE
               ? `/posts/${slug}`
               : `/${locale}/posts/${slug}`
             
@@ -50,9 +55,9 @@ const getPostsSitemap = unstable_cache(
               lastmod: post.updatedAt || dateFallback,
             })
           }
-        })
+        }
       }
-    })
+    }
 
     return sitemap
   },

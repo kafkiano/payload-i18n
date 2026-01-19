@@ -23,7 +23,7 @@ export default async function Page({ params: paramsPromise }: Args) {
   const { locale: rawLocale } = await paramsPromise
   
   // Validate locale against Payload CMS configuration
-  if (!isValidLocale(rawLocale)) {
+  if (!(await isValidLocale(rawLocale))) {
     notFound()
   }
 
@@ -35,8 +35,8 @@ export default async function Page({ params: paramsPromise }: Args) {
     limit: 12,
     overrideAccess: false,
     // Payload CMS Localization parameters:
-    locale: rawLocale, // Requested locale (e.g., 'de')
-    fallbackLocale: 'en', // Fallback to default locale if translation missing
+    locale: rawLocale as 'en' | 'de' | 'es', // Requested locale (e.g., 'de')
+    fallbackLocale: 'en' as 'en' | 'de' | 'es' | false | 'false' | 'none' | 'null' | ('en' | 'de' | 'es')[] | null | undefined, // Fallback to default locale if translation missing
     select: {
       title: true,
       slug: true,
@@ -77,7 +77,7 @@ export default async function Page({ params: paramsPromise }: Args) {
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { locale: rawLocale } = await paramsPromise
   
-  if (!isValidLocale(rawLocale)) {
+  if (!(await isValidLocale(rawLocale))) {
     return {}
   }
 
