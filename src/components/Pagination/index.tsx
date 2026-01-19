@@ -32,15 +32,15 @@ export const Pagination: React.FC<{
   const getBasePath = () => {
     // If locale is provided explicitly, use it
     if (locale) {
+      // Default locale uses prefixless, others use prefixed
       return locale === 'en' ? '/posts' : `/${locale}/posts`
     }
     
     // Otherwise, infer from current pathname
-    if (pathname?.startsWith('/en/posts')) {
-      return '/en/posts'
-    } else if (pathname?.startsWith('/de/posts')) {
+    // Simplified: check for locale prefix
+    if (pathname?.startsWith('/de/')) {
       return '/de/posts'
-    } else if (pathname?.startsWith('/es/posts')) {
+    } else if (pathname?.startsWith('/es/')) {
       return '/es/posts'
     } else {
       // Default to prefixless for /posts

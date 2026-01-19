@@ -21,15 +21,11 @@ export const generateLocalizedPaths = (
     const basePath = collection === 'pages' ? '' : '/posts'
     const path = slug === 'home' && locale === 'en'
       ? '/'
-      : `/${locale}${basePath}/${slug}`
+      : locale === 'en' && collection === 'posts'
+        ? `/posts/${slug}`  // Prefixless for default locale posts
+        : `/${locale}${basePath}/${slug}`
     
     paths.push(path)
-
-    // Add prefixless path for default locale posts
-    if (locale === 'en' && collection === 'posts') {
-      const prefixlessPath = `/posts/${slug}`
-      paths.push(prefixlessPath)
-    }
   })
   
   return paths

@@ -6,32 +6,44 @@ const locales = ['en', 'de', 'es']
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // 1. Handle the root redirect FIRST
-  if (pathname === '/') {
-    const url = new URL('/en', request.url)
-    return NextResponse.redirect(url)
-  }
-
-  // 2. Redirect /en/posts to /posts for consistency
-  if (pathname === '/en/posts') {
-    const url = new URL('/posts', request.url)
-    return NextResponse.redirect(url)
-  }
-
-  // 3. Check if the path already starts with a locale
+  // 1. Check if path already has a locale prefix
   const pathnameHasLocale = locales.some(
     (locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
   )
 
-  // 4. If no locale is present and it's a post/page, rewrite to default locale
-  // This ensures all content uses the [locale]/layout.tsx
+  // 2. If no locale prefix, handle prefixless routes for default locale
   if (!pathnameHasLocale) {
-    // Check if it's a post or page route (but not search)
+    // Handle root path - rewrite to /en (homepage)
+    if (pathname === '/') {
+      const url = new URL(`/${defaultLocale}`, request.url)
+      return NextResponse.rewrite(url)
+    }
+    
+    // Check if it's a content route (post or page)
+    // These should work as prefixless for default locale
     if (pathname.startsWith('/posts/') || pathname.startsWith('/pages/')) {
-      // Rewrite to /en/... but keep the original URL in the browser
+      // Rewrite to /en/... internally but keep prefixless URL in browser
+      // This allows prefixless URLs while using the [locale]/posts/[slug] route
       const url = new URL(`/${defaultLocale}${pathname}`, request.url)
       return NextResponse.rewrite(url)
     }
+    
+    // Other prefixless routes (like /posts, /search) can proceed
+    // They have their own route handlers
+    return NextResponse.next()
+  }
+
+  // 3. Redirect prefixed default locale to prefixless (canonical)
+  if (pathname.startsWith(`/${defaultLocale}/`)) {
+    const newPathname = pathname.replace(`/${defaultLocale}`, '') || '/'
+    const url = new URL(newPathname, request.url)
+    return NextResponse.redirect(url)
+  }
+
+  // 4. Redirect /en to / (canonical homepage)
+  if (pathname === `/${defaultLocale}`) {
+    const url = new URL('/', request.url)
+    return NextResponse.redirect(url)
   }
 
   return NextResponse.next()
@@ -39,15 +51,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - admin (Payload admin panel)
-     * - .*\\..* (files with extensions)
-     */
     '/((?!api|_next/static|_next/image|favicon.ico|admin|.*\\..*).*)',
   ],
 }

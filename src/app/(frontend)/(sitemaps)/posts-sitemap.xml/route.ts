@@ -40,8 +40,13 @@ const getPostsSitemap = unstable_cache(
       if (slugData) {
         Object.entries(slugData).forEach(([locale, slug]) => {
           if (isValidLocale(locale) && slug && typeof slug === 'string') {
+            // Generate canonical URLs: prefixless for English, prefixed for others
+            const path = locale === 'en'
+              ? `/posts/${slug}`
+              : `/${locale}/posts/${slug}`
+            
             sitemap.push({
-              loc: `${SITE_URL}/${locale}/posts/${slug}`,
+              loc: `${SITE_URL}${path}`,
               lastmod: post.updatedAt || dateFallback,
             })
           }

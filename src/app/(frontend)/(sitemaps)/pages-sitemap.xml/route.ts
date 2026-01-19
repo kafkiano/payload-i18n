@@ -38,12 +38,16 @@ const getPagesSitemap = unstable_cache(
     // Add default pages for each locale
     const locales = ['en', 'de', 'es'] as const
     locales.forEach((locale) => {
+      // Generate canonical URLs: prefixless for English, prefixed for others
+      const searchPath = locale === 'en' ? '/search' : `/${locale}/search`
+      const postsPath = locale === 'en' ? '/posts' : `/${locale}/posts`
+      
       sitemap.push({
-        loc: `${SITE_URL}/${locale}/search`,
+        loc: `${SITE_URL}${searchPath}`,
         lastmod: dateFallback,
       })
       sitemap.push({
-        loc: `${SITE_URL}/${locale}/posts`,
+        loc: `${SITE_URL}${postsPath}`,
         lastmod: dateFallback,
       })
     })
@@ -55,8 +59,16 @@ const getPagesSitemap = unstable_cache(
         Object.entries(slugData).forEach(([locale, slug]) => {
           if (isValidLocale(locale) && slug && typeof slug === 'string') {
             const isHome = slug === 'home'
+            // Generate canonical URLs: prefixless for English, prefixed for others
+            let path: string
+            if (isHome) {
+              path = locale === 'en' ? '/' : `/${locale}/`
+            } else {
+              path = locale === 'en' ? `/${slug}` : `/${locale}/${slug}`
+            }
+            
             sitemap.push({
-              loc: isHome ? `${SITE_URL}/${locale}/` : `${SITE_URL}/${locale}/${slug}`,
+              loc: `${SITE_URL}${path}`,
               lastmod: page.updatedAt || dateFallback,
             })
           }
