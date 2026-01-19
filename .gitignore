@@ -1,10 +1,15 @@
 build
 dist / media
+logs
+docs
 node_modules
 .DS_Store
 .env
 .next
 .vercel
+.aider*
+.roo*
+dev.config.cjs
 
 # Payload default media upload directory
 public/media/
