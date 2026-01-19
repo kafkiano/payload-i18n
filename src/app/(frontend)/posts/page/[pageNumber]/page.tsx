@@ -31,10 +31,19 @@ export default async function Page({ params: paramsPromise }: Args) {
     limit: 12,
     page: sanitizedPageNumber,
     overrideAccess: false,
+    // Payload CMS Localization parameters for default locale:
+    locale: 'en', // Explicit default locale
+    fallbackLocale: 'en', // Fallback to default locale if translation missing
+    select: {
+      title: true,
+      slug: true,
+      categories: true,
+      meta: true,
+    },
   })
 
   return (
-    <div className="pt-24 pb-24">
+    <div className="pt-24 pb-24" lang="en">
       <PageClient />
       <div className="container mb-16">
         <div className="prose dark:prose-invert max-w-none">
@@ -55,7 +64,7 @@ export default async function Page({ params: paramsPromise }: Args) {
 
       <div className="container">
         {posts?.page && posts?.totalPages > 1 && (
-          <Pagination page={posts.page} totalPages={posts.totalPages} />
+          <Pagination page={posts.page} totalPages={posts.totalPages} locale="en" />
         )}
       </div>
     </div>

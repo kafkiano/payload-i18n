@@ -8,7 +8,7 @@ import { Content } from '../../blocks/Content/config'
 import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { hero } from '@/heros/config'
-import { slugField } from 'payload'
+import { localizedSlugField } from '@/fields/localizedSlug'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
 import { generatePreviewPath } from '../../utilities/generatePreviewPath'
 import { revalidateDelete, revalidatePage } from './hooks/revalidatePage'
@@ -44,6 +44,7 @@ export const Pages: CollectionConfig<'pages'> = {
           slug: data?.slug,
           collection: 'pages',
           req,
+          locale: req.locale,
         }),
     },
     preview: (data, { req }) =>
@@ -51,6 +52,7 @@ export const Pages: CollectionConfig<'pages'> = {
         slug: data?.slug as string,
         collection: 'pages',
         req,
+        locale: req.locale,
       }),
     useAsTitle: 'title',
   },
@@ -59,6 +61,7 @@ export const Pages: CollectionConfig<'pages'> = {
       name: 'title',
       type: 'text',
       required: true,
+      localized: true,
     },
     {
       type: 'tabs',
@@ -117,7 +120,7 @@ export const Pages: CollectionConfig<'pages'> = {
         position: 'sidebar',
       },
     },
-    slugField(),
+    localizedSlugField('title'),
   ],
   hooks: {
     afterChange: [revalidatePage],

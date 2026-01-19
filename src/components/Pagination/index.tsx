@@ -9,22 +9,54 @@ import {
   PaginationPrevious,
 } from '@/components/ui/pagination'
 import { cn } from '@/utilities/ui'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import React from 'react'
 
 export const Pagination: React.FC<{
   className?: string
   page: number
   totalPages: number
+  locale?: string
 }> = (props) => {
   const router = useRouter()
+  const pathname = usePathname()
 
-  const { className, page, totalPages } = props
+  const { className, page, totalPages, locale } = props
   const hasNextPage = page < totalPages
   const hasPrevPage = page > 1
 
   const hasExtraPrevPages = page - 1 > 1
   const hasExtraNextPages = page + 1 < totalPages
+
+  // Determine the base path for pagination links
+  const getBasePath = () => {
+    // If locale is provided explicitly, use it
+    if (locale) {
+      return locale === 'en' ? '/posts' : `/${locale}/posts`
+    }
+    
+    // Otherwise, infer from current pathname
+    if (pathname?.startsWith('/en/posts')) {
+      return '/en/posts'
+    } else if (pathname?.startsWith('/de/posts')) {
+      return '/de/posts'
+    } else if (pathname?.startsWith('/es/posts')) {
+      return '/es/posts'
+    } else {
+      // Default to prefixless for /posts
+      return '/posts'
+    }
+  }
+
+  const basePath = getBasePath()
+  
+  // Generate pagination link
+  const getPageLink = (pageNum: number) => {
+    if (pageNum === 1) {
+      return basePath
+    }
+    return `${basePath}/page/${pageNum}`
+  }
 
   return (
     <div className={cn('my-12', className)}>
@@ -34,7 +66,7 @@ export const Pagination: React.FC<{
             <PaginationPrevious
               disabled={!hasPrevPage}
               onClick={() => {
-                router.push(`/posts/page/${page - 1}`)
+                router.push(getPageLink(page - 1))
               }}
             />
           </PaginationItem>
@@ -49,7 +81,7 @@ export const Pagination: React.FC<{
             <PaginationItem>
               <PaginationLink
                 onClick={() => {
-                  router.push(`/posts/page/${page - 1}`)
+                  router.push(getPageLink(page - 1))
                 }}
               >
                 {page - 1}
@@ -61,7 +93,7 @@ export const Pagination: React.FC<{
             <PaginationLink
               isActive
               onClick={() => {
-                router.push(`/posts/page/${page}`)
+                router.push(getPageLink(page))
               }}
             >
               {page}
@@ -72,7 +104,7 @@ export const Pagination: React.FC<{
             <PaginationItem>
               <PaginationLink
                 onClick={() => {
-                  router.push(`/posts/page/${page + 1}`)
+                  router.push(getPageLink(page + 1))
                 }}
               >
                 {page + 1}
@@ -90,7 +122,7 @@ export const Pagination: React.FC<{
             <PaginationNext
               disabled={!hasNextPage}
               onClick={() => {
-                router.push(`/posts/page/${page + 1}`)
+                router.push(getPageLink(page + 1))
               }}
             />
           </PaginationItem>

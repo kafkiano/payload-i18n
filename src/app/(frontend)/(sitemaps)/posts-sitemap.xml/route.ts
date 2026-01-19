@@ -2,6 +2,7 @@ import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
+import { isValidLocale } from '@/lib/i18n'
 
 const getPostsSitemap = unstable_cache(
   async () => {
@@ -18,6 +19,7 @@ const getPostsSitemap = unstable_cache(
       depth: 0,
       limit: 1000,
       pagination: false,
+      locale: 'all', // Get all locale variations
       where: {
         _status: {
           equals: 'published',
@@ -31,14 +33,21 @@ const getPostsSitemap = unstable_cache(
 
     const dateFallback = new Date().toISOString()
 
-    const sitemap = results.docs
-      ? results.docs
-          .filter((post) => Boolean(post?.slug))
-          .map((post) => ({
-            loc: `${SITE_URL}/posts/${post?.slug}`,
-            lastmod: post.updatedAt || dateFallback,
-          }))
-      : []
+    const sitemap: Array<{ loc: string; lastmod: string }> = []
+    
+    results.docs.forEach((post) => {
+      const slugData = post.slug as Record<string, string> | undefined
+      if (slugData) {
+        Object.entries(slugData).forEach(([locale, slug]) => {
+          if (isValidLocale(locale) && slug && typeof slug === 'string') {
+            sitemap.push({
+              loc: `${SITE_URL}/${locale}/posts/${slug}`,
+              lastmod: post.updatedAt || dateFallback,
+            })
+          }
+        })
+      }
+    })
 
     return sitemap
   },

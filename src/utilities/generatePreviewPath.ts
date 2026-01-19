@@ -1,4 +1,5 @@
 import { PayloadRequest, CollectionSlug } from 'payload'
+import { getServerSideURL } from './getURL'
 
 const collectionPrefixMap: Partial<Record<CollectionSlug, string>> = {
   posts: '/posts',
@@ -7,27 +8,31 @@ const collectionPrefixMap: Partial<Record<CollectionSlug, string>> = {
 
 type Props = {
   collection: keyof typeof collectionPrefixMap
-  slug: string
+  slug: string | Record<string, string>
   req: PayloadRequest
+  locale?: string
 }
 
-export const generatePreviewPath = ({ collection, slug }: Props) => {
+export const generatePreviewPath = ({ collection, slug, req, locale = 'en' }: Props) => {
   // Allow empty strings, e.g. for the homepage
   if (slug === undefined || slug === null) {
     return null
   }
 
+  // Handle localized slug (Record<Locale, string>)
+  const slugValue = typeof slug === 'object' ? slug[locale] || slug['en'] || '' : slug
+  
+  if (!slugValue) {
+    return null
+  }
+
   // Encode to support slugs with special characters
-  const encodedSlug = encodeURIComponent(slug)
+  const encodedSlug = encodeURIComponent(slugValue)
 
-  const encodedParams = new URLSearchParams({
-    slug: encodedSlug,
-    collection,
-    path: `${collectionPrefixMap[collection]}/${encodedSlug}`,
-    previewSecret: process.env.PREVIEW_SECRET || '',
-  })
+  // Build path with locale prefix
+  const localePrefix = locale === 'en' ? '' : `/${locale}`
+  const path = `${localePrefix}${collectionPrefixMap[collection]}/${encodedSlug}`
 
-  const url = `/next/preview?${encodedParams.toString()}`
-
-  return url
+  const baseUrl = getServerSideURL()
+  return `${baseUrl}${path}`
 }

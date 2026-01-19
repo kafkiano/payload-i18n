@@ -6,7 +6,6 @@ import { Pagination } from '@/components/Pagination'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
-import PageClient from './page.client'
 
 export const dynamic = 'force-static'
 export const revalidate = 600
@@ -19,6 +18,9 @@ export default async function Page() {
     depth: 1,
     limit: 12,
     overrideAccess: false,
+    // Payload CMS Localization parameters for default locale:
+    locale: 'en', // Explicit default locale
+    fallbackLocale: 'en', // Fallback to default locale if translation missing
     select: {
       title: true,
       slug: true,
@@ -28,8 +30,7 @@ export default async function Page() {
   })
 
   return (
-    <div className="pt-24 pb-24">
-      <PageClient />
+    <div className="pt-24 pb-24" lang="en">
       <div className="container mb-16">
         <div className="prose dark:prose-invert max-w-none">
           <h1>Posts</h1>
@@ -49,15 +50,23 @@ export default async function Page() {
 
       <div className="container">
         {posts.totalPages > 1 && posts.page && (
-          <Pagination page={posts.page} totalPages={posts.totalPages} />
+          <Pagination
+            page={posts.page}
+            totalPages={posts.totalPages}
+          />
         )}
       </div>
     </div>
   )
 }
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: `Payload Website Template Posts`,
+    title: 'Posts',
   }
+}
+
+export async function generateStaticParams() {
+  // This page doesn't have dynamic params, but we need to generate it statically
+  return []
 }

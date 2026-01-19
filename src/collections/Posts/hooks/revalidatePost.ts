@@ -3,6 +3,7 @@ import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'paylo
 import { revalidatePath, revalidateTag } from 'next/cache'
 
 import type { Post } from '../../../payload-types'
+import { generateLocalizedPaths } from '../../../utilities/generateLocalizedPaths'
 
 export const revalidatePost: CollectionAfterChangeHook<Post> = ({
   doc,
@@ -11,21 +12,23 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
 }) => {
   if (!context.disableRevalidate) {
     if (doc._status === 'published') {
-      const path = `/posts/${doc.slug}`
+      const paths = generateLocalizedPaths(doc, 'posts')
 
-      payload.logger.info(`Revalidating post at path: ${path}`)
-
-      revalidatePath(path)
+      paths.forEach((path) => {
+        payload.logger.info(`Revalidating post at path: ${path}`)
+        revalidatePath(path)
+      })
       revalidateTag('posts-sitemap')
     }
 
     // If the post was previously published, we need to revalidate the old path
     if (previousDoc._status === 'published' && doc._status !== 'published') {
-      const oldPath = `/posts/${previousDoc.slug}`
+      const oldPaths = generateLocalizedPaths(previousDoc, 'posts')
 
-      payload.logger.info(`Revalidating old post at path: ${oldPath}`)
-
-      revalidatePath(oldPath)
+      oldPaths.forEach((oldPath) => {
+        payload.logger.info(`Revalidating old post at path: ${oldPath}`)
+        revalidatePath(oldPath)
+      })
       revalidateTag('posts-sitemap')
     }
   }
@@ -34,9 +37,10 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
 
 export const revalidateDelete: CollectionAfterDeleteHook<Post> = ({ doc, req: { context } }) => {
   if (!context.disableRevalidate) {
-    const path = `/posts/${doc?.slug}`
-
-    revalidatePath(path)
+    const paths = generateLocalizedPaths(doc, 'posts')
+    paths.forEach((path) => {
+      revalidatePath(path)
+    })
     revalidateTag('posts-sitemap')
   }
 

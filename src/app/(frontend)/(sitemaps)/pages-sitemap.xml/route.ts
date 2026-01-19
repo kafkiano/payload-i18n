@@ -2,6 +2,7 @@ import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
+import { isValidLocale } from '@/lib/i18n'
 
 const getPagesSitemap = unstable_cache(
   async () => {
@@ -18,6 +19,7 @@ const getPagesSitemap = unstable_cache(
       depth: 0,
       limit: 1000,
       pagination: false,
+      locale: 'all', // Get all locale variations
       where: {
         _status: {
           equals: 'published',
@@ -31,29 +33,38 @@ const getPagesSitemap = unstable_cache(
 
     const dateFallback = new Date().toISOString()
 
-    const defaultSitemap = [
-      {
-        loc: `${SITE_URL}/search`,
+    const sitemap: Array<{ loc: string; lastmod: string }> = []
+    
+    // Add default pages for each locale
+    const locales = ['en', 'de', 'es'] as const
+    locales.forEach((locale) => {
+      sitemap.push({
+        loc: `${SITE_URL}/${locale}/search`,
         lastmod: dateFallback,
-      },
-      {
-        loc: `${SITE_URL}/posts`,
+      })
+      sitemap.push({
+        loc: `${SITE_URL}/${locale}/posts`,
         lastmod: dateFallback,
-      },
-    ]
+      })
+    })
 
-    const sitemap = results.docs
-      ? results.docs
-          .filter((page) => Boolean(page?.slug))
-          .map((page) => {
-            return {
-              loc: page?.slug === 'home' ? `${SITE_URL}/` : `${SITE_URL}/${page?.slug}`,
+    // Add localized pages
+    results.docs.forEach((page) => {
+      const slugData = page.slug as Record<string, string> | undefined
+      if (slugData) {
+        Object.entries(slugData).forEach(([locale, slug]) => {
+          if (isValidLocale(locale) && slug && typeof slug === 'string') {
+            const isHome = slug === 'home'
+            sitemap.push({
+              loc: isHome ? `${SITE_URL}/${locale}/` : `${SITE_URL}/${locale}/${slug}`,
               lastmod: page.updatedAt || dateFallback,
-            }
-          })
-      : []
+            })
+          }
+        })
+      }
+    })
 
-    return [...defaultSitemap, ...sitemap]
+    return sitemap
   },
   ['pages-sitemap'],
   {

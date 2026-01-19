@@ -1,6 +1,6 @@
 import { withPayload } from '@payloadcms/next/withPayload'
 
-import redirects from './redirects.js'
+// import redirects from './redirects.js'
 
 const NEXT_PUBLIC_SERVER_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
@@ -30,7 +30,7 @@ const nextConfig = {
     return webpackConfig
   },
   reactStrictMode: true,
-  redirects,
+  redirects: async () => [],
 }
 
 export default withPayload(nextConfig, { devBundleServerPackages: false })
