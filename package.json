@@ -1,7 +1,7 @@
 {
-  "name": "elmo-cms",
+  "name": "payload-i18n",
   "version": "1.0.0",
-  "description": "Website template for Payload",
+  "description": "Website template for Payload and i18n integration",
   "license": "MIT",
   "type": "module",
   "scripts": {
