@@ -10,6 +10,8 @@ node_modules
 .aider*
 .roo*
 dev.config.cjs
+tsconfig.tsbuildinfo
+ACTION*
 
 # Payload default media upload directory
 public/media/
