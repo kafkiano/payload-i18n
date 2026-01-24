@@ -3,18 +3,15 @@ import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { isValidLocale } from '@/lib/i18n'
-import type { SanitizedConfig } from 'payload'
+import { getDefaultLocale, getSupportedLocales } from '@/lib/config'
 
 const getPagesSitemap = unstable_cache(
   async () => {
-    const config = await configPromise as SanitizedConfig
-    const DEFAULT_LOCALE = config.localization === false
-      ? 'en'
-      : config.localization?.defaultLocale || 'en'
-    const SUPPORTED_LOCALES = config.localization === false
-      ? ['en', 'de', 'es']
-      : config.localization?.locales?.map((l) => l.code) || ['en', 'de', 'es']
-    const payload = await getPayload({ config })
+    const [DEFAULT_LOCALE, SUPPORTED_LOCALES] = await Promise.all([
+      getDefaultLocale(),
+      getSupportedLocales(),
+    ])
+    const payload = await getPayload({ config: configPromise })
     const SITE_URL =
       process.env.NEXT_PUBLIC_SERVER_URL ||
       process.env.VERCEL_PROJECT_PRODUCTION_URL ||
@@ -22,7 +19,6 @@ const getPagesSitemap = unstable_cache(
 
     const results = await payload.find({
       collection: 'pages',
-      overrideAccess: false,
       draft: false,
       depth: 0,
       limit: 1000,
@@ -88,7 +84,8 @@ const getPagesSitemap = unstable_cache(
   },
   ['pages-sitemap'],
   {
-    tags: ['pages-sitemap'],
+    tags: ['pages-sitemap', 'pages'],
+    revalidate: 3600, // 1 hour
   },
 )
 

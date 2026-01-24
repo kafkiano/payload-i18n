@@ -1,21 +1,10 @@
 import type { Config } from 'src/payload-types'
-import type { SanitizedConfig } from 'payload'
 
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { unstable_cache } from 'next/cache'
 import { isValidLocale } from '@/lib/i18n'
-
-async function getDefaultLocale() {
-  const config = await configPromise as SanitizedConfig
-  if (config.localization === false) {
-    return 'en'
-  }
-  if (!config.localization) {
-    return 'en'
-  }
-  return config.localization.defaultLocale || 'en'
-}
+import { getDefaultLocale } from '@/lib/config'
 
 type Global = keyof Config['globals']
 

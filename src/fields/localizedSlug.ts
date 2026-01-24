@@ -1,16 +1,5 @@
-import type { Field, SanitizedConfig } from 'payload'
-import configPromise from '@payload-config'
-
-async function getDefaultLocale() {
-  const config = await configPromise as SanitizedConfig
-  if (config.localization === false) {
-    return 'en'
-  }
-  if (!config.localization) {
-    return 'en'
-  }
-  return config.localization.defaultLocale || 'en'
-}
+import type { Field } from 'payload'
+import { getDefaultLocale } from '@/lib/config'
 
 export const localizedSlugField = (fieldToUse: string = 'title'): Field => ({
   name: 'slug',

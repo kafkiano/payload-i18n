@@ -1,6 +1,6 @@
 // src/lib/i18n.ts
 // Simplified i18n utilities using centralized config
-import { getDefaultLocale, getSupportedLocales, getDefaultLocaleSync, getSupportedLocalesSync, isValidLocaleSync } from './config'
+import { getDefaultLocale, getSupportedLocales } from './config'
 
 // Locale is dynamic based on config
 export type Locale = string
@@ -67,14 +67,3 @@ export async function addLocaleToPath(pathname: string, locale: string): Promise
   const normalizedPath = pathname.startsWith('/') ? pathname : `/${pathname}`
   return `/${locale}${normalizedPath}`
 }
-
-// Sync versions for hot paths
-export function getDefaultLocaleValueSync(): string {
-  return getDefaultLocaleSync()
-}
-
-export function getSupportedLocalesValueSync(): string[] {
-  return getSupportedLocalesSync()
-}
-
-export { isValidLocaleSync }

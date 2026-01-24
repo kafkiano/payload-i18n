@@ -3,15 +3,12 @@ import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { isValidLocale } from '@/lib/i18n'
-import type { SanitizedConfig } from 'payload'
+import { getDefaultLocale } from '@/lib/config'
 
 const getPostsSitemap = unstable_cache(
   async () => {
-    const config = await configPromise as SanitizedConfig
-    const DEFAULT_LOCALE = config.localization === false
-      ? 'en'
-      : config.localization?.defaultLocale || 'en'
-    const payload = await getPayload({ config })
+    const DEFAULT_LOCALE = await getDefaultLocale()
+    const payload = await getPayload({ config: configPromise })
     const SITE_URL =
       process.env.NEXT_PUBLIC_SERVER_URL ||
       process.env.VERCEL_PROJECT_PRODUCTION_URL ||
@@ -19,7 +16,6 @@ const getPostsSitemap = unstable_cache(
 
     const results = await payload.find({
       collection: 'posts',
-      overrideAccess: false,
       draft: false,
       depth: 0,
       limit: 1000,
@@ -63,7 +59,8 @@ const getPostsSitemap = unstable_cache(
   },
   ['posts-sitemap'],
   {
-    tags: ['posts-sitemap'],
+    tags: ['posts-sitemap', 'posts'],
+    revalidate: 3600, // 1 hour
   },
 )
 

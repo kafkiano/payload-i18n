@@ -69,52 +69,35 @@ export async function getSupportedLocales(): Promise<string[]> {
   return locales
 }
 
-// Sync versions for hot paths (requires environment variables)
-// These read from environment variables set at build time
-
 /**
- * Sync version of default locale (reads from environment variable)
- * Throws error if environment variable is not set
+ * Validates that environment variables match the runtime configuration
+ * This ensures consistency between build-time and runtime configuration
  */
-export function getDefaultLocaleSync(): string {
-  const locale = process.env.NEXT_PUBLIC_DEFAULT_LOCALE
-  if (!locale) {
-    throw new Error('NEXT_PUBLIC_DEFAULT_LOCALE environment variable is not set.')
-  }
-  return locale
-}
-
-/**
- * Sync version of supported locales (reads from environment variable)
- * Throws error if environment variable is not set or invalid
- * Supports both JSON array (["en","de","es"]) and comma-separated string ("en,de,es")
- */
-export function getSupportedLocalesSync(): string[] {
-  const envValue = process.env.NEXT_PUBLIC_SUPPORTED_LOCALES
-  if (!envValue) {
-    throw new Error('NEXT_PUBLIC_SUPPORTED_LOCALES environment variable is not set.')
+export async function validateConfigConsistency() {
+  const { defaultLocale, locales } = await getLocalizationConfig()
+  const envLocale = process.env.NEXT_PUBLIC_DEFAULT_LOCALE
+  const envLocales = process.env.NEXT_PUBLIC_SUPPORTED_LOCALES
+  
+  if (envLocale && envLocale !== defaultLocale) {
+    console.warn(`Configuration mismatch: env DEFAULT_LOCALE=${envLocale}, config=${defaultLocale}`)
   }
   
-  // Try to parse as JSON first
-  try {
-    const locales = JSON.parse(envValue) as string[]
-    if (!Array.isArray(locales) || locales.length === 0) {
-      throw new Error('NEXT_PUBLIC_SUPPORTED_LOCALES must be a non-empty JSON array.')
+  // Validate supported locales if provided
+  if (envLocales) {
+    let parsedEnvLocales: string[]
+    try {
+      parsedEnvLocales = JSON.parse(envLocales) as string[]
+      if (!Array.isArray(parsedEnvLocales)) {
+        parsedEnvLocales = envLocales.split(',').map(s => s.trim()).filter(Boolean)
+      }
+    } catch {
+      parsedEnvLocales = envLocales.split(',').map(s => s.trim()).filter(Boolean)
     }
-    return locales
-  } catch {
-    // If JSON parsing fails, try comma-separated string
-    const locales = envValue.split(',').map(s => s.trim()).filter(Boolean)
-    if (locales.length === 0) {
-      throw new Error('NEXT_PUBLIC_SUPPORTED_LOCALES must be a non-empty comma-separated list or JSON array.')
+    
+    // Check if all env locales are in config
+    const missingLocales = parsedEnvLocales.filter(locale => !locales.includes(locale))
+    if (missingLocales.length > 0) {
+      console.warn(`Configuration mismatch: env SUPPORTED_LOCALES contains locales not in config: ${missingLocales.join(', ')}`)
     }
-    return locales
   }
-}
-
-/**
- * Check if a locale is valid (sync version)
- */
-export function isValidLocaleSync(locale: string): boolean {
-  return getSupportedLocalesSync().includes(locale)
 }

@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { NextRequest } from 'next/server'
 
 import configPromise from '@payload-config'
+import { adaptNextRequestToPayloadRequest } from '@/lib/request-adapter'
 
 export async function GET(req: NextRequest): Promise<Response> {
   const payload = await getPayload({ config: configPromise })
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   try {
     user = await payload.auth({
-      req: req as unknown as PayloadRequest,
+      req: adaptNextRequestToPayloadRequest(req),
       headers: req.headers,
     })
   } catch (error) {

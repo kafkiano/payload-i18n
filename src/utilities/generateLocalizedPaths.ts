@@ -1,28 +1,5 @@
 import { Page, Post } from '../payload-types'
-import configPromise from '@payload-config'
-import type { SanitizedConfig } from 'payload'
-
-async function getDefaultLocale() {
-  const config = await configPromise as SanitizedConfig
-  if (config.localization === false) {
-    return 'en'
-  }
-  if (!config.localization) {
-    return 'en'
-  }
-  return config.localization.defaultLocale || 'en'
-}
-
-async function getSupportedLocales() {
-  const config = await configPromise as SanitizedConfig
-  if (config.localization === false) {
-    return ['en', 'de', 'es']
-  }
-  if (!config.localization) {
-    return ['en', 'de', 'es']
-  }
-  return config.localization.locales?.map((l) => l.code) || ['en', 'de', 'es']
-}
+import { getDefaultLocale, getSupportedLocales } from '@/lib/config'
 
 export const generateLocalizedPaths = async (
   doc: Page | Post,

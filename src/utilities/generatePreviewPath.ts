@@ -1,18 +1,6 @@
 import { PayloadRequest, CollectionSlug } from 'payload'
 import { getServerSideURL } from './getURL'
-import configPromise from '@payload-config'
-import type { SanitizedConfig } from 'payload'
-
-async function getDefaultLocale() {
-  const config = await configPromise as SanitizedConfig
-  if (config.localization === false) {
-    return 'en'
-  }
-  if (!config.localization) {
-    return 'en'
-  }
-  return config.localization.defaultLocale || 'en'
-}
+import { getDefaultLocale } from '@/lib/config'
 
 const collectionPrefixMap: Partial<Record<CollectionSlug, string>> = {
   posts: '/posts',
